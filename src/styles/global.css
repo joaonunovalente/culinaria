@@ -1,0 +1,1157 @@
+/**
+ * Site styles — layer contract (don't reorder the imports in
+ * `BaseLayout.astro` without reading this):
+ *
+ * 1. `culinaria.css` (vendored, ~4800 lines from the original template): NEVER
+ *    edit. Kept as-is so the diff against the template stays readable.
+ *    Excluded from Prettier (see `.prettierignore`).
+ * 2. This `global.css` (overrides + Tailwind + dark mode): fixes and new
+ *    patterns live here. Since `culinaria.css` is imported AFTER, specificity
+ *    ties (0,1,0) lose — so override rules prefix `.recipe-card`, `.cl-item`,
+ *    etc. to win on specificity instead of relying on order. New overrides:
+ *    follow the same pattern and comment the why.
+ * 3. `print-sheet.css`: only loaded on the print page.
+ *
+ * Long-term strategy: migrate patterns to Tailwind/utilities and shrink
+ * `culinaria.css`, instead of accumulating overrides here.
+ */
+@import "tailwindcss";
+@source "../**/*.{astro,ts,md}";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light dark;
+  --white-smoke: #f9f7f3;
+  --grey: #5c5c5c;
+  --dark: #1b2629;
+  --gold: #9c702a;
+  --white: #ffffff;
+  /* Divider line (header, lists): ink at 15%, like the footer `border`s. */
+  --line: #1b262926;
+}
+
+html.dark {
+  color-scheme: dark;
+  --white-smoke: #151312;
+  --grey: #cdc4b8;
+  --dark: #f3ece1;
+  --gold: #d3a356;
+  --white: #1e1b18;
+  --line: #f3ece126;
+}
+
+.wordmark {
+  display: inline-block;
+  color: var(--dark);
+  font-family: Lora, sans-serif;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+a.brand.c-nav-brand {
+  width: auto;
+}
+
+a.brand.footer.c-nav-brand {
+  width: auto;
+}
+
+@media (max-width: 479px) {
+  .wordmark {
+    font-size: 28px;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Sticky footer: the page shell is a full-height flex column, so on short
+   pages `<main>` takes up the remaining space and pushes the footer to the
+   bottom of the viewport instead of leaving it mid-screen. `html body` beats
+   the legacy `body { min-height: 100% }` from `culinaria.css`, which is
+   imported later. */
+html body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+html body > main#content {
+  flex: 1 0 auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.hero-search .search {
+  max-width: 680px;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.skip-link {
+  position: fixed;
+  left: 1rem;
+  top: 1rem;
+  z-index: 100;
+  transform: translateY(-200%);
+  background: #000;
+  color: #fff;
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+  border-radius: 0.375rem;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+@media (max-width: 991px) {
+  .nav.c-nav[data-collapse] .c-nav-menu {
+    display: flex;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    /* Explicit `dvh` height to track the mobile browser chrome (with `vh`
+       fallback); without it the legacy `height: 100vh` from `culinaria.css`
+       wins on its own. */
+    height: 100vh;
+    height: 100dvh;
+    visibility: hidden;
+    transform: translateX(100%);
+    transition:
+      transform 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+      visibility 0s 0.6s;
+  }
+
+  .nav.c-nav.menu-open .c-nav-menu {
+    visibility: visible;
+    transform: translateX(0);
+    transition:
+      transform 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+      visibility 0s 0s;
+  }
+
+  .nav.c-nav[data-collapse] .menu-overlay {
+    display: block;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.45s ease-out,
+      visibility 0s 0.45s;
+  }
+
+  .nav.c-nav.menu-open .menu-overlay {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity 0.45s ease-out,
+      visibility 0s 0s;
+  }
+}
+
+html.has-open-menu,
+html.has-open-menu body {
+  overflow: hidden;
+  /* `clip` instead of `hidden` (with fallback for old browsers): it creates
+     no scroll containers, so the `sticky` header stays stuck and the close
+     button stays visible while the drawer opens mid-scroll. With `hidden` on
+     both elements the sticky broke and the X scrolled off-screen. */
+  overflow: clip;
+}
+
+/* Sticky header: hides on scroll down, shows on scroll up.
+   The previous easing (expo-out) started so fast that 0.5s vs 0.8s looked
+   identical. Now: slow linear hide, snappier show. */
+.nav.c-nav {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  /* The `.nav` box never takes `transform` on mobile: the drawer
+     (`.nav-menu`) and `.menu-overlay` are `position: fixed`, and a transform
+     on an ancestor would become their containing block. The 100vh drawer
+     would then count towards page overflow and, on short pages (e.g. the
+     changelog), the scroll jumped to the top. On mobile the slide applies to
+     `.nav-wrapper`, the drawer's sibling; on desktop the menu is static, so
+     hiding `.nav` is safe. */
+  padding-top: 0;
+  padding-bottom: 0;
+  background-color: transparent;
+}
+
+/* Visible header bar, always full-width. */
+.nav-bar {
+  background-color: var(--white-smoke, #f9f7f3);
+  padding-top: 32px;
+  padding-bottom: 32px;
+  /* Line at the bar's base. Lives here (not on `.nav`) because this box is
+     the only full-width one; on mobile it lives on `.nav-wrapper`, the
+     visible bar that slides as one rigid block. */
+  border-bottom: 1px solid var(--line);
+}
+
+@media (max-width: 991px) {
+  /* On mobile `.nav-bar` is just a transparent shell keeping the old height;
+     the visible bar (background + line + content) is `.nav-wrapper` below.
+     With no `transform` on any drawer ancestor (`position: fixed`), the menu
+     stays anchored to the viewport. */
+  .nav-bar {
+    padding-top: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+    background-color: transparent;
+  }
+
+  .nav.c-nav .nav-wrapper {
+    /* The visible bar lives in this box so it slides as one rigid block
+       (background, line and content sharing one `transform`), like desktop,
+       where the whole bar translates. The negative `margin` offsets the
+       `.container` side padding (24px), so the bar spans edge to edge
+       without shifting content alignment. */
+    background-color: var(--white-smoke, #f9f7f3);
+    border-bottom: 1px solid var(--line);
+    margin-left: -24px;
+    margin-right: -24px;
+    padding: 24px;
+    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .nav.c-nav.nav-hidden .nav-wrapper {
+    /* The wrapper already is the whole bar, so it only needs to clear its
+       own height; the extra -8px covers subpixel rounding. */
+    transform: translateY(calc(-100% - 8px));
+    transition: transform 1s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+@media (max-width: 479px) {
+  .nav.c-nav .nav-wrapper {
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+}
+
+@media (min-width: 992px) {
+  /* On desktop `.container` becomes the row (logo left, menu right) and
+     `.nav-wrapper` dissolves so it adds no intermediate box. */
+  .nav.c-nav > .nav-bar > .container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* `.nav-left` is 35% of the row and squeezed search around ~1000px:
+     enforce a dignified minimum width (the flex item won't shrink below). */
+  .nav-left .search-bar {
+    min-width: 240px;
+  }
+
+  .nav.c-nav .nav-wrapper {
+    display: contents;
+  }
+
+  .nav.c-nav {
+    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .nav.c-nav.nav-hidden {
+    transform: translateY(-102%);
+    transition: transform 1s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav.c-nav,
+  .nav-bar,
+  .nav.c-nav .nav-wrapper {
+    transition: none;
+  }
+}
+
+/* Search lives next to the wordmark on desktop. Wherever the hamburger is
+   shown, search belongs in the drawer instead of consuming the compact bar. */
+.nav-menu .search-drawer {
+  display: none;
+}
+
+.nav-menu .drawer-brand {
+  display: none;
+  text-decoration: none;
+}
+
+@media (max-width: 991px) {
+  .nav-left .search-bar {
+    display: none;
+  }
+
+  .nav-menu .drawer-brand {
+    display: inline-block;
+    position: absolute;
+    top: 32px;
+    left: 32px;
+  }
+
+  .nav-menu .search-drawer {
+    display: block;
+    align-self: stretch;
+    width: auto;
+    max-width: none;
+    margin: 32px 0 40px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .nav-menu .search-drawer .form-input.search-nav {
+    width: 100%;
+    min-height: 52px;
+    margin-bottom: 0;
+    display: block;
+  }
+
+  .nav.c-nav .nav-menu.c-nav-menu {
+    width: clamp(360px, 55vw, 480px);
+  }
+}
+
+@media (max-width: 479px) {
+  .nav-menu .drawer-brand {
+    top: 26px;
+    left: 24px;
+  }
+
+  .nav.c-nav .nav-menu.c-nav-menu {
+    width: 100vw;
+  }
+}
+
+@media (max-width: 991px) {
+  .menu-button {
+    min-width: 48px;
+    min-height: 48px;
+    padding: 12px;
+  }
+
+  /* With the hamburger showing, `.nav-left` takes 75% of the row and search
+     stretched too far (e.g. ~500px at 960px): cap it at the bar width. */
+  .nav-left .search-bar {
+    max-width: 320px;
+  }
+
+  /* The button lives inside `.nav-bar` and the drawer is a later sibling
+     with `z-index: 999`: without this the drawer would cover its own close
+     button. */
+  .nav.c-nav .menu-button {
+    z-index: 1001;
+  }
+}
+
+.nav.menu-open .hamburger-line {
+  width: 32px;
+  top: 24px;
+  transition:
+    transform 0.25s ease,
+    opacity 0.2s ease;
+}
+
+.nav.menu-open .hamburger-line.middle {
+  opacity: 0;
+}
+
+.nav.menu-open .hamburger-line:not(.middle):not(.bottom) {
+  transform: rotate(45deg);
+}
+
+.nav.menu-open .hamburger-line.bottom {
+  transform: rotate(-45deg);
+}
+
+/* Gold line under the menu link. `.nav-underline` already ships in the
+   markup (SiteHeader.astro), but the theme delivers it at `width: 0%` with
+   no transition — invisible. Here it spans the text width and grows via
+   centre-origin `scaleX`: animating `transform` causes no reflow, unlike
+   `width`.
+   Desktop only: below 992px `.nav-menu` is the drawer, where items are
+   already large and need no indicator. And `hover: hover` only, so `:hover`
+   doesn't stick after a tap on touch screens. */
+@media (min-width: 992px) and (hover: hover) {
+  .nav-link .nav-underline {
+    /* `inset-inline` mirrors the link's `padding: 8px` so the line spans
+       the text width, not the padded box. */
+    inset-inline: 8px;
+    width: auto;
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .nav-link:hover .nav-underline,
+  .nav-link:focus-visible .nav-underline,
+  /* Active page: `c--current` already ships in the markup with no style
+     rule at all, so `aria-current` was the only clue. */
+  .nav-link.c--current .nav-underline {
+    transform: scaleX(1);
+  }
+}
+
+/* No animation, but the line (hover and active page) still shows. */
+@media (min-width: 992px) and (prefers-reduced-motion: reduce) {
+  .nav-link .nav-underline {
+    transition: none;
+  }
+}
+
+.nav-link:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* Changelog: each `.cl-item` carries `border-top` and `border-bottom`, but
+   versions live in separate `.column`s, so they aren't siblings. Stacked,
+   the two borders draw a 2px line between versions; `~` still matches with
+   `.column` in between. Each item keeps only its bottom border. */
+.cl-item ~ .cl-item {
+  border-top: 0;
+}
+
+/* The changelog divider is theme ink at 15% (`#1b262926`), which in dark
+   mode is near-black on near-black and vanishes. `--line` is the same value
+   in light mode and light ink at 15% in dark mode, like the footer borders. */
+html.dark .cl-item {
+  border-color: var(--line);
+}
+
+/* The date is not a paragraph: 14px against the 18px body, so it reads apart
+   from the title (24px) and copy. It sits below the version, not beside it.
+   The leading `.cl-item` buys specificity over the theme, imported later. */
+.cl-item .cl-heading-wrapper {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.cl-item .cl-date {
+  margin-left: 0;
+  font-size: 14px;
+}
+
+/* On mobile `.cl-item` stacks (column), but the theme's `.cl-text-wrapper`
+   stays at the desktop 50% and the text breaks mid-line. Stacked, the text
+   takes the full width, with 24px of air below the date. The leading
+   `.cl-item` buys specificity (0,2,0) over the theme's `width: 50%` in
+   `culinaria.css`, imported after `global.css` and tied at (0,1,0). */
+@media (max-width: 767px) {
+  .cl-item .cl-text-wrapper {
+    width: 100%;
+    margin-top: 24px;
+  }
+}
+
+html.js-anim .fade-up {
+  opacity: 0;
+  transform: translateY(24px);
+}
+
+html.js-anim .fade-up.is-visible {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.6s ease-out,
+    transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.js-anim .fade-up {
+    opacity: 1;
+    transform: none;
+  }
+
+  html.js-anim .fade-up.is-visible {
+    transition: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .button-wrapper:has(.button:not(.tertiary) + .button:not(.tertiary)) {
+    gap: 16px;
+  }
+}
+
+/* "Mais receitas": post-first-batch recipes stay in the HTML, and the
+ * script tags them `is-overflow` and marks the list `is-paged` — only then
+ * are they hidden. Without JS the listing renders whole and the button never
+ * exists. */
+.recipe-card-list.is-paged .is-overflow {
+  display: none;
+}
+
+/* The button's `hidden` alone is not enough: the legacy `.c-button` declares
+ * `display: inline-block`, which beats the browser's `display: none`. */
+.load-more[hidden] {
+  display: none;
+}
+
+@media (max-width: 479px) {
+  .button-wrapper:has(.button:not(.tertiary) + .button:not(.tertiary)) .button {
+    flex: 1 1 100%;
+    text-align: center;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 479px) {
+  .button-wrapper.mobile-full .button:not(.tertiary) {
+    flex: 1 1 100%;
+    text-align: center;
+    justify-content: center;
+  }
+}
+
+@media (min-width: 480px) and (max-width: 767px) {
+}
+
+@media (max-width: 479px) {
+  .button-wrapper .button:not(.tertiary) {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+@media (max-width: 991px) {
+  .about-profile-text {
+    margin-top: 16px;
+  }
+}
+
+.about-teaser-text .heading.xl {
+  margin-bottom: 32px;
+}
+
+.about-teaser-text p {
+  margin-bottom: 24px;
+}
+
+.about-teaser-text p:last-of-type {
+  margin-bottom: 0;
+}
+
+.about-teaser-text .button-wrapper {
+  margin-top: 48px;
+}
+
+@media (max-width: 991px) {
+  .about-teaser-text {
+    margin-top: 24px;
+  }
+}
+
+@media (max-width: 767px) {
+  .about-teaser-text .heading.xl {
+    margin-bottom: 28px;
+  }
+
+  .about-teaser-text p {
+    margin-bottom: 20px;
+  }
+
+  .about-teaser-text .button-wrapper {
+    margin-top: 40px;
+  }
+}
+
+@media (min-width: 992px) and (max-width: 1249px) {
+  .feature-row {
+    align-items: stretch;
+  }
+
+  .feature-image {
+    padding-bottom: 0;
+    height: 100%;
+  }
+}
+
+@media (max-width: 767px) {
+  .menu-button {
+    transform: none;
+  }
+}
+
+.menu-button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.search-summary {
+  margin-top: 24px;
+  margin-bottom: 40px;
+}
+
+.search-summary:empty {
+  display: none;
+}
+
+.search-summary code {
+  padding: 0.2em 0.5em;
+  border: 1px solid #9c702a33;
+  border-radius: 0.25rem;
+  background-color: #9c702a1a;
+  color: var(--dark, #1b2629);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+/* Pill touch target: only where the pill is a link (category lists, recipe
+   header badge). On the recipe card the pill is a static `div` with no
+   touch target — `min-height` just fattened it and pushed it over the time
+   row. */
+@media (max-width: 767px) {
+  a.category-tag-outer > .category-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+  }
+}
+
+/* Category label over the card image (both card sizes and search results):
+   top-left of the image, with shadow to lift it off the photo. The `div`
+   is static (not a link, to avoid `<a>` inside `<a>`); clicking the image
+   still opens the recipe. */
+.recipe-card .image-wrapper.card {
+  display: block;
+}
+
+.recipe-card-category--on-image {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 2;
+}
+
+.recipe-card-category--on-image .category-tag {
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.22);
+}
+
+/* Without the footer pill, the text wrapper returns to symmetric padding.
+   Note: `culinaria.css` is imported after `global.css`, so these selectors
+   lead with `.recipe-card` to win on specificity. */
+.recipe-card .recipe-card-text-wrapper {
+  padding-bottom: 32px;
+}
+
+.recipe-card .recipe-card-text-wrapper.small {
+  padding: 24px 24px 24px;
+}
+
+@media (max-width: 1249px) {
+  .recipe-card .recipe-card-text-wrapper {
+    padding-bottom: 24px;
+  }
+
+  .recipe-card .recipe-card-text-wrapper.small {
+    padding-bottom: 24px;
+  }
+}
+
+.directions-list ol,
+.description-text ol {
+  list-style-type: decimal;
+}
+
+/* Interactive-checkbox ingredients: the box aligns with the first line
+   (flex + `margin-top`) and struck-through text marks the done ingredient.
+   Without JS: the `input` inside the `label` toggles on text click. */
+.ingredients-list li {
+  background: none;
+  padding-left: 0;
+}
+
+.ingredient-check {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 0;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.ingredient-box {
+  appearance: none;
+  -webkit-appearance: none;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  /* (line-height 31.5px - 20px box) / 2: centres the box on the 1st line. */
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  place-content: center;
+  border: 1.5px solid var(--gold);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.ingredient-box::after {
+  content: "";
+  width: 6px;
+  height: 10px;
+  border-right: 2px solid var(--white);
+  border-bottom: 2px solid var(--white);
+  transform: rotate(45deg) scale(0.5);
+  margin-bottom: 2px;
+  opacity: 0;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.ingredient-box:checked {
+  background-color: var(--gold);
+  border-color: var(--gold);
+}
+
+.ingredient-box:checked::after {
+  opacity: 1;
+  transform: rotate(45deg) scale(1);
+}
+
+.ingredient-box:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.ingredient-box:checked ~ .ingredient-text {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ingredient-box,
+  .ingredient-box::after {
+    transition: none;
+  }
+}
+
+/* Dark theme (palette A — warm). Most of `culinaria.css` already uses
+   `var(--white-smoke/grey/dark/gold/white)`, so swapping the vars above
+   covers background, text, headings, cards, header, footer and forms. Below
+   are only the patches for hardcoded legacy colours. */
+
+html.dark body {
+  background-color: var(--white-smoke);
+  color: var(--grey);
+}
+
+html.dark .white {
+  background-color: var(--white);
+}
+
+html.dark .dark {
+  background-color: #0f0e0d;
+}
+
+html.dark .button.secondary,
+html.dark .button.tertiary {
+  color: var(--dark);
+}
+
+/* Fields: the legacy `.c-input` paints a white background, which in dark
+   mode left (light) text and placeholder on white — 1.2:1 and 1.3:1. Fields
+   now use the cards' dark surface (`--white`). */
+html.dark .c-input {
+  background-color: var(--white);
+  color: var(--dark);
+}
+
+html.dark .c-input::placeholder {
+  color: #cdc4b8bf; /* --grey at 75% over --white: ~6:1 */
+}
+
+html.dark .form-input.search,
+html.dark .form-input.search-nav {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23cdc4b8' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='16.5' y1='16.5' x2='21' y2='21'/%3E%3C/svg%3E");
+}
+
+html.dark .footer-bottom {
+  border-color: #f3ece126;
+}
+
+html.dark .recipe-card:hover {
+  box-shadow: 0 60px 100px #00000080;
+}
+
+html.dark .image,
+html.dark .tall-image {
+  filter: brightness(0.92);
+}
+
+html.dark .social-icon,
+html.dark .recipe-icon {
+  filter: invert(0.85);
+}
+
+html.dark .astro-code {
+  background-color: var(--shiki-dark-bg) !important;
+}
+
+html.dark .astro-code span {
+  color: var(--shiki-dark) !important;
+}
+
+/* Header theme toggle. `button.` prefixes specificity above the legacy
+   `button, [type="button"]` reset (a 0,1,0 tie the single bundle resolves by
+   order), so the border survives regardless of order. */
+button.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 62px;
+  height: 32px;
+  margin-left: 0;
+  border: 1px solid #9c702a66;
+  border-radius: 999px;
+  background-color: transparent;
+  color: var(--dark);
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+  transition:
+    color 0.3s,
+    border-color 0.3s,
+    background-color 0.3s;
+}
+
+/* Keep the footer's content balanced on wide screens. The brand gets the
+   largest share while navigation remains readable without forcing links into
+   narrow columns. */
+.footer .footer-middle-wrapper {
+  grid-template-columns: minmax(0, 2fr) minmax(160px, 1fr) minmax(220px, 1.5fr);
+}
+
+.footer .footer-text-wrapper > .footer-text-wrapper {
+  max-width: 46ch;
+}
+
+.footer .footer-text-wrapper > .footer-text-wrapper .paragraph {
+  width: 100%;
+  max-width: 418px;
+}
+
+@media screen and (max-width: 1249px) {
+  .footer .footer-middle-wrapper {
+    grid-template-columns: minmax(418px, 1.8fr) minmax(150px, 0.7fr) minmax(220px, 1.5fr);
+    grid-column-gap: 32px;
+    grid-row-gap: 40px;
+    align-items: start;
+  }
+
+  .footer .footer-middle-wrapper > .footer-text-wrapper {
+    grid-column: auto;
+    margin-bottom: 0;
+    padding-right: 0;
+  }
+
+  .footer .footer-text-wrapper > .footer-text-wrapper {
+    padding-right: 0;
+  }
+}
+
+@media screen and (max-width: 991px) {
+  .footer .footer-middle-wrapper {
+    grid-template-columns: minmax(160px, 0.8fr) minmax(220px, 1.2fr);
+  }
+
+  .footer .footer-middle-wrapper > .footer-text-wrapper {
+    grid-column: 1 / -1;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  .footer .footer-middle-wrapper {
+    grid-template-columns: minmax(0, 1fr);
+    grid-row-gap: 32px;
+  }
+
+  .footer .footer-middle-wrapper > .footer-text-wrapper {
+    grid-column: auto;
+  }
+
+  .footer .footer-text {
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+
+.theme-toggle:hover {
+  border-color: var(--gold);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.theme-toggle .switch-track {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.theme-toggle .knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: var(--gold);
+  /* Cream in light mode: gold is dark and a dark symbol had no contrast
+     (3.5:1 → 4.1:1). */
+  color: #faf6ee;
+  transition:
+    transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    color 0.3s;
+}
+
+.theme-toggle .knob svg {
+  width: 14px;
+  height: 14px;
+}
+
+.theme-toggle .knob .icon-moon {
+  display: none;
+}
+
+html.dark .theme-toggle .knob {
+  transform: translateX(30px);
+  /* In dark mode gold is light, so the moon goes dark again (6.7:1). */
+  color: #1b2629;
+}
+
+html.dark .theme-toggle .knob .icon-sun {
+  display: none;
+}
+
+html.dark .theme-toggle .knob .icon-moon {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle .knob {
+    transition: none;
+  }
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  gap: 4px;
+}
+
+.nav.c-nav .nav-actions .theme-toggle {
+  position: relative;
+  z-index: 1001;
+}
+
+@media (min-width: 992px) {
+  .nav.c-nav > .nav-bar > .container > .nav-wrapper {
+    display: contents;
+  }
+
+  .nav.c-nav .nav-menu.c-nav-menu {
+    order: 2;
+    /* Absorbs the `space-between` free space: without it the 3rd item
+       (`.nav-actions` with the toggle) is pushed to the far right and opens
+       a gap between the social icons and the toggle. */
+    margin-left: auto;
+  }
+
+  .nav.c-nav .nav-actions {
+    order: 3;
+    margin-left: 24px;
+  }
+}
+
+@media (max-width: 991px) {
+  .nav-actions {
+    margin-left: 0;
+  }
+
+  /* With the hamburger showing, the pill only appears with the drawer open
+     (beside the X), so the bar stays uncluttered. `display` doesn't animate,
+     so entry slides in from the right on the drawer's curve/duration (0.6s)
+     instead of popping in. */
+  .nav.c-nav .nav-actions .theme-toggle {
+    display: none;
+  }
+
+  .nav.c-nav.menu-open .nav-actions .theme-toggle {
+    display: inline-flex;
+    animation: theme-toggle-slide-in 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes theme-toggle-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 991px) and (prefers-reduced-motion: reduce) {
+  .nav.c-nav.menu-open .nav-actions .theme-toggle {
+    animation: none;
+  }
+}
+
+/* Shared button/back-link patterns (RecipeHero, RecipeActions, BackLink).
+   They live here — not in `<style scoped>` — because the SVGs come from the
+   Icon component and the BackLink spans: Astro scope doesn't cross
+   components, so parent-scoped rules would never reach them. */
+.button-wrapper .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-icon,
+.back-arrow {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+}
+
+.back-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.2;
+}
+
+/* Touch feedback for buttons and controls.
+   The theme only defines `:hover` — which never fires on touch screens — and
+   even cancels it below 1249px (`.button:hover` repeats the base colour).
+   With the legacy `-webkit-tap-highlight-color` transparent, taps had no
+   feedback at all before the page changed. `:active` below mirrors desktop
+   `:hover` so the finger gets the same cue, plus a slight shrink. */
+.button,
+.pagination-button,
+.category-tag,
+.menu-button {
+  touch-action: manipulation;
+}
+
+.button,
+.pagination-button {
+  /* `transform` joins the transition so the shrink animates instead of
+     jumping; colours already transitioned. */
+  transition:
+    color 0.3s,
+    background-color 0.3s,
+    transform 0.15s ease,
+    filter 0.15s ease;
+}
+
+.button:active,
+.pagination-button:active {
+  transform: scale(0.97);
+}
+
+/* Primary: mirrors the desktop `:hover` (transparent background, dark text). */
+.button:not(.secondary):not(.tertiary):active {
+  color: var(--dark);
+  background-color: transparent;
+}
+
+/* Secondary and pagination: mirror the desktop `:hover` (gold background). */
+.button.secondary:active,
+.pagination-button:active {
+  background-color: var(--gold);
+  color: var(--white);
+}
+
+.button.tertiary:active {
+  opacity: 0.7;
+}
+
+/* Category pills and cards: no `:hover` on mobile, so `:active` is the only
+   sign the tap registered. */
+.category-tag {
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease;
+}
+
+.category-tag:active {
+  transform: scale(0.96);
+  filter: brightness(0.92);
+}
+
+.recipe-card {
+  touch-action: manipulation;
+}
+
+.recipe-card:active {
+  transform: scale(0.98);
+  /* Desktop lift animates over 0.6s — too slow for a tap; shortened for the
+     press only so the shrink feels instant. */
+  transition-duration: 0.15s;
+}
+
+.button:focus-visible,
+.pagination-button:focus-visible,
+.category-tag:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .pagination-button,
+  .category-tag,
+  .recipe-card {
+    transition: none;
+  }
+
+  .button:active,
+  .pagination-button:active,
+  .category-tag:active,
+  .recipe-card:active {
+    transform: none;
+  }
+}

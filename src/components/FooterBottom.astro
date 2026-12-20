@@ -1,0 +1,62 @@
+---
+/**
+ * Bottom of the footer: copyright, developer credit, legal links and the
+ * deployed build identifier. The developer credit comes from `footer.credits`
+ * in @/config/navigation.
+ */
+
+import { execFileSync } from "node:child_process";
+import { footer } from "@/config/navigation";
+
+// Resolved when the page is rendered, not when the visitor loads it: this site
+// builds to static HTML, so the year is baked into every file at build time and
+// only rolls over on the next deploy. Rebuild each January to refresh it.
+const copyrightYear = new Date().getFullYear();
+const configuredBuildCommit = process.env.CF_PAGES_COMMIT_SHA ?? process.env.GITHUB_SHA;
+const buildCommit =
+  configuredBuildCommit ??
+  (() => {
+    try {
+      return execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+    } catch {
+      return "local";
+    }
+  })();
+const buildCommitLabel = buildCommit === "local" ? buildCommit : buildCommit.slice(0, 7);
+
+// Exact match only: the legal links are standalone pages, not section roots.
+const currentPath = Astro.url.pathname;
+const isCurrent = (href: string) => currentPath === href;
+---
+
+<div class="footer-bottom">
+  <div class="container">
+    <div class="footer-bottom-wrapper">
+      <div class="footer-text">
+        © {copyrightYear}{" "}
+          {footer.credits.developerName}
+      </div>
+      <div class="footer-text footer-text-legal">
+        <a
+          href="/politica-de-privacidade/"
+          aria-current={isCurrent("/politica-de-privacidade/") ? "page" : undefined}
+        >
+          Política de privacidade
+        </a>{" "}
+        <a
+          href="/termos-de-utilizacao/"
+          aria-current={isCurrent("/termos-de-utilizacao/") ? "page" : undefined}
+        >
+          Termos de utilização
+        </a>
+        <a
+          href="/registo-de-alteracoes/"
+          aria-current={isCurrent("/registo-de-alteracoes/") ? "page" : undefined}
+          aria-label={`Commit do build: ${buildCommit}`}
+        >
+          v1.0 · {buildCommitLabel}
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

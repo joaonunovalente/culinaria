@@ -1,0 +1,13 @@
+---
+interface Props {
+  recipeTitle: string;
+}
+
+const { recipeTitle } = Astro.props;
+---
+
+<section class="print-pagehead">
+  <div class="print-pagehead-row">
+    <h1 class="print-title">{recipeTitle}</h1>
+  </div>
+</section>

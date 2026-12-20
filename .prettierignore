@@ -1,0 +1,10 @@
+node_modules
+.astro
+dist
+.output
+.vinxi
+.wrangler
+test-results
+package-lock.json
+src/styles/culinaria.css
+src/client/culinaria.js

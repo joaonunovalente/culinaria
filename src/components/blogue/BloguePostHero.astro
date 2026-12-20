@@ -1,0 +1,84 @@
+---
+/**
+ * Cabeçalho do artigo do blogue: meta à esquerda e link de regresso à
+ * direita numa linha superior, com título e excerpt alinhados à esquerda.
+ */
+import { formatBlogueDate, type BloguePost } from "@/lib/blogue";
+
+interface Props {
+  post: BloguePost;
+  minutes: number;
+}
+
+const { post, minutes } = Astro.props;
+---
+
+<section class="section">
+  <div class="container">
+    <div class="_12-columns">
+      <div class="column desktop-8 tablet-10 mobile-12">
+        <div class="blogue-post-hero fade-up">
+          <div class="blogue-post-topline">
+            <p class="blogue-post-meta">
+              <time datetime={post.data.date.toISOString()}>
+                {formatBlogueDate(post.data.date)}
+              </time>
+              <span aria-hidden="true">·</span>
+              {minutes} min de leitura
+            </p>
+          </div>
+          <h1 class="heading xxl">{post.data.title}</h1>
+          <p class="blogue-post-excerpt">{post.data.excerpt}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .blogue-post-topline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .blogue-post-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    color: var(--gold);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .blogue-post-hero :global(.heading.xxl) {
+    margin: 0 0 20px;
+    text-wrap: balance;
+  }
+
+  .blogue-post-excerpt {
+    max-width: 640px;
+    margin: 0;
+    color: var(--grey);
+    font-size: 18px;
+    line-height: 1.6;
+    text-wrap: balance;
+  }
+
+  @media (max-width: 767px) {
+    .blogue-post-topline {
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .blogue-post-excerpt {
+      font-size: 16px;
+    }
+  }
+</style>

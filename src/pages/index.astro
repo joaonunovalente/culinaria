@@ -1,0 +1,99 @@
+---
+import { getCollection } from "astro:content";
+import Page from "@/layouts/Page.astro";
+import RecipeCard from "@/components/RecipeCard.astro";
+import CategoryList from "@/components/CategoryList.astro";
+import SearchForm from "@/components/search/SearchForm.astro";
+import FeaturedRecipe from "@/components/recipe/FeaturedRecipe.astro";
+import BlogueCard from "@/components/blogue/BlogueCard.astro";
+import { siteConfig } from "@/config/site";
+import { home } from "@/config/home";
+import { blogue } from "@/config/blogue";
+import { getFeatured, getListedRecipes, visibleRecipes } from "@/lib/recipes";
+import { visiblePosts } from "@/lib/blogue";
+
+const allRecipes = visibleRecipes(await getCollection("recipes"));
+const featured = getFeatured(allRecipes, 1)[0] ?? allRecipes[0];
+const latest = getListedRecipes(allRecipes).slice(0, 3);
+const latestPosts = visiblePosts(await getCollection("blogue")).slice(0, 3);
+
+const hasPosts = latestPosts.length > 0;
+const latestSectionClass = hasPosts ? "section" : "section double-bottom";
+const blogueSectionClass = "section double-bottom";
+---
+
+<Page title={home.title} description={siteConfig.description}>
+  <section class="section">
+    <div class="container fade-up">
+      <div class="_12-columns">
+        <div class="column desktop-8 tablet-12 hero-search">
+          <div class="text-center">
+            <h1 class="heading xxl">{siteConfig.siteTagline}</h1>
+          </div>
+          <div class="spacer _24"></div>
+          <SearchForm id="search-home" variant="hero" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {featured && (
+    <section class="section no-top-padding">
+      <div class="container">
+        <CategoryList />
+        <div class="c-dyn-list">
+          <div role="list" class="c-dyn-items">
+            <FeaturedRecipe recipe={featured} />
+          </div>
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class={latestSectionClass}>
+    <div class="container">
+      <div class="heading-wrapper fade-up">
+        <h2 class="heading xl">Últimas receitas</h2>
+      </div>
+      <div class="c-dyn-list">
+        <div role="list" class="recipe-card-list c-dyn-items">
+          {latest.map((recipe, index) => (
+            <div role="listitem" class="fade-up c-dyn-item">
+              <RecipeCard recipe={recipe} eager={index === 0} />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div class="button-wrapper centered fade-up mobile-full">
+        <a href="/receitas/" class="button secondary c-button">
+          Ver todas as receitas
+        </a>
+      </div>
+    </div>
+  </section>
+
+  {hasPosts && (
+    <section class={blogueSectionClass}>
+      <div class="container">
+        <div class="heading-wrapper fade-up">
+          <h2 class="heading xl">{blogue.homeHeading}</h2>
+          <p>{blogue.homeIntro}</p>
+        </div>
+        <div class="c-dyn-list">
+          <div role="list" class="recipe-card-list c-dyn-items">
+            {latestPosts.map((post, index) => (
+              <div role="listitem" class="fade-up c-dyn-item">
+                <BlogueCard post={post} eager={index === 0} />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div class="button-wrapper centered fade-up mobile-full">
+          <a href="/blogue/" class="button secondary c-button">
+            {blogue.homeCta}
+          </a>
+        </div>
+      </div>
+    </section>
+  )}
+</Page>

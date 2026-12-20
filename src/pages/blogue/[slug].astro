@@ -1,0 +1,71 @@
+---
+import { render } from "astro:content";
+import Page from "@/layouts/Page.astro";
+import ShareBlock from "@/components/ShareBlock.astro";
+import CoverImage from "@/components/ui/CoverImage.astro";
+import BackLink from "@/components/ui/BackLink.astro";
+import BloguePostHero from "@/components/blogue/BloguePostHero.astro";
+import BloguePostJsonLd from "@/components/blogue/BloguePostJsonLd.astro";
+import { blogueHref, getBlogueStaticPaths, readingTime } from "@/lib/blogue";
+import { imageSize } from "@/lib/images";
+
+export const getStaticPaths = getBlogueStaticPaths;
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const coverSize = imageSize(post.data.cover);
+const minutes = readingTime(post.body);
+---
+
+<Page
+  title={post.data.title}
+  description={post.data.excerpt}
+  image={post.data.cover}
+  imageWidth={coverSize.width}
+  imageHeight={coverSize.height}
+  type="article"
+>
+  <BloguePostJsonLd post={post} />
+  <article>
+    <BloguePostHero post={post} minutes={minutes} />
+
+    <div class="container">
+      <div class="recipe-hero-image-wrapper fade-up">
+        <CoverImage src={post.data.cover} alt={post.data.coverAlt} eager />
+      </div>
+    </div>
+
+    <section class="section double-bottom">
+      <div class="container">
+        <ShareBlock
+          url={blogueHref(post)}
+          title={post.data.title}
+          description={post.data.excerpt}
+          image={post.data.cover}
+          label="Partilhar artigo"
+        />
+        <div class="_12-columns">
+          <div class="column desktop-8 tablet-10 mobile-12">
+            <div class="description-wrapper">
+              <div class="description-text c-richtext">
+                <Content />
+              </div>
+            </div>
+            <div class="blogue-post-back">
+              
+              <BackLink href="/blogue/" label="Voltar ao blogue" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </article>
+
+  <script src="../../client/back-to-top.ts"></script>
+</Page>
+
+<style>
+  .blogue-post-back {
+    margin-top: 40px;;
+  }
+</style>

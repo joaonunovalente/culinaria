@@ -1,0 +1,58 @@
+---
+import CoverImage from "@/components/ui/CoverImage.astro";
+import { blogueHref, formatBlogueDate, readingTime, type BloguePost } from "@/lib/blogue";
+
+interface Props {
+  post: BloguePost;
+  eager?: boolean;
+}
+
+const { post, eager = false } = Astro.props;
+const href = blogueHref(post);
+const minutes = readingTime(post.body);
+---
+
+<article class="recipe-card blogue-card">
+  <a href={href} class="image-wrapper card c-inline-block">
+    <CoverImage src={post.data.cover} alt={post.data.coverAlt} eager={eager} />
+  </a>
+  <a href={href} class="recipe-card-text-wrapper c-inline-block">
+    <div class="blogue-card-copy">
+      <p class="blogue-card-date">
+        <time datetime={post.data.date.toISOString()}>{formatBlogueDate(post.data.date)}</time>
+      </p>
+      <h3 class="heading s">{post.data.title}</h3>
+      <p class="blogue-card-excerpt">{post.data.excerpt}</p>
+    </div>
+    <div class="recipe-card-time">
+      <img src="/icons/icon-cook-time.svg" loading="lazy" alt="" class="recipe-icon small" />
+      <div class="recipe-time small">{minutes} min de leitura</div>
+    </div>
+  </a>
+</article>
+
+<style>
+  .blogue-card .recipe-card-text-wrapper {
+    gap: 24px;
+  }
+
+  .blogue-card-date {
+    margin: 0;
+    color: var(--gold);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .blogue-card .heading {
+    margin: 10px 0 0;
+  }
+
+  .blogue-card-excerpt {
+    margin: 12px 0 0;
+    color: var(--grey);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+</style>

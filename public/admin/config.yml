@@ -1,0 +1,136 @@
+# yaml-language-server: $schema=https://unpkg.com/@sveltia/cms/schema/sveltia-cms.json
+
+backend:
+  name: github
+  repo: joaonunovalente/culinaria
+  branch: main
+
+local_backend: true
+
+media_folder: public/images
+public_folder: /images
+
+publish_mode: editorial_workflow
+
+collections:
+  - name: recipes
+    label: Receitas
+    label_singular: Receita
+    folder: src/content/recipes
+    create: true
+    extension: md
+    format: frontmatter
+    slug: "{{slug}}"
+    summary: "{{title}} - {{category}}"
+    icon: restaurant
+    fields:
+      - { name: title, label: Titulo, widget: string, required: true }
+      - { name: excerpt, label: Resumo, widget: text, required: true }
+      - name: date
+        label: Data
+        widget: datetime
+        format: "YYYY-MM-DD"
+        date_format: "YYYY-MM-DD"
+        time_format: false
+        required: false
+      - name: category
+        label: Categoria
+        widget: select
+        options:
+          - Pequeno-almoço
+          - Almoço
+          - Entradas
+          - Sobremesas
+          - Guarnições
+          - Bebidas
+        required: true
+      - { name: totalTime, label: Tempo total, widget: string, required: true }
+      - { name: prepTime, label: Tempo de preparacao, widget: string, required: false }
+      - { name: cookTime, label: Tempo de confeccao, widget: string, required: false }
+      - { name: oven, label: Forno, widget: string, required: false }
+      - { name: difficulty, label: Dificuldade, widget: string, required: false }
+      - { name: servings, label: Racoes, widget: string, required: false }
+      - {
+          name: servingsUnit,
+          label: Unidade das racoes,
+          widget: string,
+          default: pessoas,
+          required: false,
+        }
+      - { name: cover, label: Imagem de capa, widget: image, required: true }
+      - { name: coverAlt, label: Texto alternativo da imagem, widget: string, required: true }
+      - name: featured
+        label: Receita em destaque
+        widget: boolean
+        default: false
+      - name: draft
+        label: Rascunho
+        widget: boolean
+        default: false
+      - name: video
+        label: Video do YouTube
+        widget: boolean
+        default: false
+      - name: related
+        label: Receitas relacionadas
+        label_singular: Receita relacionada
+        widget: relation
+        collection: recipes
+        search_fields: [title]
+        value_field: "{{slug}}"
+        display_fields: [title]
+        multiple: true
+        required: false
+      - name: ingredients
+        label: Ingredientes
+        label_singular: Grupo de ingredientes
+        widget: list
+        required: false
+        fields:
+          - { name: heading, label: Titulo do grupo, widget: string, required: false }
+          - name: items
+            label: Ingredientes
+            label_singular: Ingrediente
+            widget: list
+            field: { name: item, label: Ingrediente, widget: string }
+      - name: directions
+        label: Preparacao
+        label_singular: Grupo de passos
+        widget: list
+        required: false
+        fields:
+          - { name: heading, label: Titulo do grupo, widget: string, required: false }
+          - name: items
+            label: Passos
+            label_singular: Passo
+            widget: list
+            field: { name: item, label: Passo, widget: text }
+      - { name: body, label: Conteudo, widget: markdown, required: false }
+
+  - name: blogue
+    label: Artigos do blogue
+    label_singular: Artigo
+    folder: src/content/blogue
+    create: true
+    extension: md
+    format: frontmatter
+    slug: "{{slug}}"
+    summary: "{{title}}"
+    icon: article
+    fields:
+      - { name: title, label: Titulo, widget: string, required: true }
+      - { name: excerpt, label: Resumo, widget: text, required: true }
+      - name: date
+        label: Data
+        widget: datetime
+        format: "YYYY-MM-DD"
+        date_format: "YYYY-MM-DD"
+        time_format: false
+        required: true
+      - { name: cover, label: Imagem de capa, widget: image, required: true }
+      - { name: coverAlt, label: Texto alternativo da imagem, widget: string, required: true }
+      - name: draft
+        label: Rascunho
+        widget: boolean
+        default: false
+      - { name: body, label: Conteudo, widget: markdown, required: false }

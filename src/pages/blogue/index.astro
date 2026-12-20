@@ -1,0 +1,81 @@
+---
+import { getCollection } from "astro:content";
+import Page from "@/layouts/Page.astro";
+import BlogueCard from "@/components/blogue/BlogueCard.astro";
+import { blogue } from "@/config/blogue";
+import { postsCountLabel, visiblePosts } from "@/lib/blogue";
+
+const posts = visiblePosts(await getCollection("blogue"));
+---
+
+<Page title={blogue.title} description={blogue.description}>
+  <section class="section">
+    <div class="container">
+      <div class="blogue-hero fade-up">
+        <h1 class="heading xxl">{blogue.heading}</h1>
+        <p class="blogue-eyebrow">{postsCountLabel(posts.length)}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section double-bottom no-top-padding">
+    <div class="container">
+      {posts.length > 0 ? (
+        <div class="c-dyn-list">
+          <div role="list" class="recipe-card-list c-dyn-items">
+            {posts.map((post, index) => (
+              <div role="listitem" class="fade-up c-dyn-item">
+                <BlogueCard post={post} eager={index < 3} />
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <p class="blogue-empty">{blogue.emptyMessage}</p>
+      )}
+    </div>
+  </section>
+</Page>
+
+<style>
+  .blogue-hero {
+    max-width: 720px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .blogue-eyebrow {
+    margin: 0 0 12px;
+    color: var(--gold);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .blogue-hero .heading.xxl {
+    margin: 0 0 16px;
+    text-wrap: balance;
+  }
+
+  .blogue-intro {
+    margin: 0;
+    color: var(--grey);
+    font-size: 18px;
+    line-height: 1.6;
+    text-wrap: balance;
+  }
+
+  .blogue-empty {
+    margin: 0;
+    color: var(--grey);
+    font-size: 18px;
+    text-align: center;
+  }
+
+  @media (max-width: 767px) {
+    .blogue-intro {
+      font-size: 16px;
+    }
+  }
+</style>
